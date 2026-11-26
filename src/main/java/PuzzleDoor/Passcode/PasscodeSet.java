@@ -4,13 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * All passcodes of a puzzle, created by {@link PasscodeGenerator}.
+ * All passcodes of a puzzle, created by PasscodeGenerator.
  *
  * @param doorNumbers for each dial in level order, its door number (1-8).
  *                    Any three levels in a row have three different numbers.
- * @param passcodes   all passcodes in level order, all different. Level 1 and
- *                    level 22 have one (with their only neighbor); every other
- *                    level has two (with the level before and the level after).
+ * @param passcodes   check passcode class
  */
 public record PasscodeSet(int[] doorNumbers, List<Passcode> passcodes) {
 
