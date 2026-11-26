@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Puzzle door DM</title>
+    <link rel="icon" href="data:,">
+<body>
+<form id="seed-form">
+    <input id="seed" placeholder="Seed" required>
+    <button>Submit</button>
+</form>
+
+<script>
+    // When Submit is pressed, send the seed to backend.
+    document.getElementById('seed-form').addEventListener('submit', (event) => {
+        event.preventDefault(); // stay on this page instead of reloading it
+        const seed = document.getElementById('seed').value;
+        fetch('/api/seed?seed=' + encodeURIComponent(seed));
+    });
+</script>
+</body>
+</html>
