@@ -1,4 +1,4 @@
-package PuzzleDoor.Image;
+package PuzzleDoor.FileGenerators;
 
 import PuzzleDoor.Runes.RDSGenerator;
 import PuzzleDoor.Runes.RuneDial;
