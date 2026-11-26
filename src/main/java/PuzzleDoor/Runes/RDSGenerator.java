@@ -5,6 +5,7 @@ import PuzzleDoor.RNG.Seed;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 public final class RDSGenerator {
 
@@ -54,7 +55,11 @@ public final class RDSGenerator {
             dial.placeSelectorRune = contains(SELECTOR_LEVELS, dial.level);
         }
         int[] runePath = RunePath.entrySlots(dials, startingIndex);
-        return new RuneDialSet(seed, dials, runePath);
+
+        // random backgroud order to shuffle the images on image generation later
+        int[] backgroundsOrder = IntStream.range(0, DIAL_COUNT).toArray(); // 0-20
+        rng.shuffle(backgroundsOrder);
+        return new RuneDialSet(seed, dials, runePath, backgroundsOrder);
     }
 
     /**Generate a random order of levels by shuffleing the level order*/
