@@ -84,7 +84,7 @@ public final class ImageGenerator {
      */
     public BufferedImage renderHandout(RuneDial dial, int selectorPosition, int backgroundId) {
         BufferedImage background = backgrounds[backgroundId];
-        BufferedImage output = new BufferedImage(background.getWidth(), background.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        BufferedImage output = new BufferedImage(background.getWidth(), background.getHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = output.createGraphics();
 
         graphics.drawImage(background, 0, 0, null);
@@ -105,6 +105,10 @@ public final class ImageGenerator {
 
         graphics.dispose();
         return output;
+    }
+
+    public BufferedImage[] getRuneImages() {
+        return runes.clone();
     }
 
     // ---------------------------------------------------------------
