@@ -4,3 +4,8 @@ out
 .idea
 .git
 assets/tempoutput
+assets/photoshop files
+gradlew.bat
+.gitignore
+Dockerfile
+.dockerignore
