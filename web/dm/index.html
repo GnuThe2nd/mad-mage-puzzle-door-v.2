@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <title>Puzzle door DM</title>
     <link rel="icon" href="data:,">
+</head>
 <body>
 <form id="seed-form">
     <input id="seed" placeholder="Seed" required>
@@ -13,15 +14,42 @@
     </select>
     <button>Submit</button>
 </form>
+<p id="status"></p>
+<button id="download" hidden>Download</button>
 
 <script>
-    // When Submit is pressed, send the seed to backend.
-    document.getElementById('seed-form').addEventListener('submit', (event) => {
-        event.preventDefault(); // stay on this page instead of reloading it
+    const statusText = document.getElementById('status');
+    const downloadButton = document.getElementById('download');
+    let file = null; // the finished file: { url, name }
+
+    document.getElementById('seed-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        downloadButton.hidden = true;
+        statusText.textContent = 'Generating...';
 
         const seed = document.getElementById('seed').value;
-        const format = document.getElementById('format').value; // "pdf" or "zip"
-        fetch('/api/seed?seed=' + encodeURIComponent(seed) + '&format=' + format);
+        const format = document.getElementById('format').value;
+        try {
+            const response = await fetch('/api/file?seed=' + encodeURIComponent(seed) + '&format=' + format);
+            if (!response.ok) {
+                statusText.textContent = await response.text();
+                return;
+            }
+            if (file) URL.revokeObjectURL(file.url); // frees the previous file
+            const name = response.headers.get('Content-Disposition').match(/filename="(.+)"/)[1];
+            file = { url: URL.createObjectURL(await response.blob()), name: name };
+            statusText.textContent = 'Ready: ' + name;
+            downloadButton.hidden = false;
+        } catch (error) {
+            statusText.textContent = 'Could not reach the server';
+        }
+    });
+
+    downloadButton.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.href = file.url;
+        link.download = file.name;
+        link.click();
     });
 </script>
 </body>
