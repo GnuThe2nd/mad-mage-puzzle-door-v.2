@@ -1,16 +1,19 @@
-# build the Java code into a jar
+# ---------- Stage 1: build the Java code ----------
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY . .
-# gradlew can get Windows line endings (CRLF), which Linux can't run, so we remove them just in case
+# gradlew can get Windows line endings (CRLF), which Linux can't run: remove them
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
-RUN ./gradlew jar --no-daemon && cp build/libs/*.jar /app.jar
- 
-# build image
+# installDist puts your code AND the libraries it uses (like PDFBox) as jars in build/install/<project>/lib
+RUN ./gradlew installDist --no-daemon && mv build/install/* /dist
+
+# ---------- Stage 2: the small image that actually runs ----------
 FROM eclipse-temurin:21-jre
+# a font for the "Level N" text on the handouts
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /app.jar ./app.jar
+COPY --from=build /dist/lib ./lib
 COPY web ./web
+COPY assets ./assets
 EXPOSE 8080
-CMD ["java", "-cp", "app.jar", "PuzzleDoor.Web.WebServer"]
- 
+CMD ["java", "-cp", "lib/*", "PuzzleDoor.Web.WebServer"]
