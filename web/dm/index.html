@@ -16,15 +16,19 @@
 </form>
 <p id="status"></p>
 <button id="download" hidden>Download</button>
+<p id="final-door" hidden>Final door: <a id="final-link" target="_blank"></a></p>
 
 <script>
     const statusText = document.getElementById('status');
     const downloadButton = document.getElementById('download');
+    const finalDoor = document.getElementById('final-door');
+    const finalLink = document.getElementById('final-link');
     let file = null; // the finished file: { url, name }
 
     document.getElementById('seed-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         downloadButton.hidden = true;
+        finalDoor.hidden = true;
         statusText.textContent = 'Generating...';
 
         const seed = document.getElementById('seed').value;
@@ -40,6 +44,10 @@
             file = { url: URL.createObjectURL(await response.blob()), name: name };
             statusText.textContent = 'Ready: ' + name;
             downloadButton.hidden = false;
+            finalLink.href = location.origin + '/madmagespuzzledoor/#' + response.headers.get('X-Final-Door');
+            finalLink.textContent = finalLink.href;
+            finalDoor.hidden = false;
+
         } catch (error) {
             statusText.textContent = 'Could not reach the server';
         }

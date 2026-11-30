@@ -43,6 +43,7 @@ public final class WebServer {
             FileCompactor.Format format = FileCompactor.Format.valueOf(formatName);
             RuneDialSet dialSet = RDSGenerator.generate(params.get("seed"));
             PasscodeSet passcodeSet = PasscodeGenerator.generate(dialSet);
+            String finalDoor = FinalDoorLink.fragment(dialSet);
             System.out.println("Making " + format + " for seed " + dialSet.seed());
 
             ByteArrayOutputStream file = new ByteArrayOutputStream();
@@ -50,6 +51,7 @@ public final class WebServer {
 
             String fileName = "handouts " + dialSet.seed() + "." + formatName.toLowerCase(Locale.ROOT);
             exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+            exchange.getResponseHeaders().set("X-Final-Door", finalDoor);
             String contentType = format == FileCompactor.Format.PDF ? "application/pdf" : "application/zip";
             send(exchange, 200, contentType, file.toByteArray());
         } catch (IllegalArgumentException e) {
