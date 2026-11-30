@@ -2,27 +2,75 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Puzzle door DM</title>
     <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<form id="seed-form">
-    <input id="seed" placeholder="Seed" required>
-    <select id="format">
-        <option value="pdf">PDF</option>
-        <option value="zip">ZIP (PNG images)</option>
-    </select>
-    <button>Submit</button>
-</form>
-<p id="status"></p>
-<button id="download" hidden>Download</button>
-<p id="final-door" hidden>Final door: <a id="final-link" target="_blank"></a></p>
+<main class="page">
+
+    <!-- left -->
+    <section class="maker">
+        <img class="carving" alt="" src="../puzzledoor/halaster.png">
+        <h1 class="plate">Puzzle door<br><span>for the Dungeon Master</span><br><span class="byline">by Gnu The 2nd</span></h1>
+
+        <form class="plate controls" id="seed-form">
+            <label for="seed">Seed</label>
+            <input class="slot" id="seed" placeholder="a-z and 0-9, up to 20" required autocomplete="off" spellcheck="false">
+
+            <label for="format">Format</label>
+            <select class="slot" id="format">
+                <option value="pdf">PDF</option>
+                <option value="zip">ZIP (PNG images)</option>
+            </select>
+
+            <button class="bevel">Generate</button>
+            <p class="status" id="status" aria-live="polite"></p>
+            <button class="bevel" type="button" id="download" hidden>Download</button>
+        </form>
+
+        <div class="plate final-door" id="final-door" hidden>
+            <p class="label">Final door link</p>
+            <a class="link" id="final-link" target="_blank"></a>
+            <button class="bevel" type="button" id="copy">Copy link</button>
+        </div>
+    </section>
+
+    <!-- right: notes. Replace the placeholder text with your own: <h2> for headings, <p> for text, <ol>/<ul> with <li> for lists -->
+    <article class="plate notes">
+        <h2>Section one</h2>
+        <p>Placeholder text. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+        <ol>
+            <li>First step goes here.</li>
+            <li>Second step goes here.</li>
+            <li>Third step goes here.</li>
+        </ol>
+
+        <h2>Section two</h2>
+        <p>Placeholder text. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+        <p>Placeholder text. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam.</p>
+
+        <h2>Section three</h2>
+        <p>Placeholder text with a rune in it: <img class="rune" src="../../assets/runes/2.png" alt="Halaster"> Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit.</p>
+        <ul>
+            <li>A note goes here.</li>
+            <li>Another note goes here.</li>
+        </ul>
+
+        <h2>Section four</h2>
+        <p>Placeholder text. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.</p>
+        <p>Placeholder text. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur.</p>
+    </article>
+
+</main>
 
 <script>
     const statusText = document.getElementById('status');
     const downloadButton = document.getElementById('download');
     const finalDoor = document.getElementById('final-door');
     const finalLink = document.getElementById('final-link');
+    const copyButton = document.getElementById('copy');
     let file = null; // the finished file: { url, name }
 
     document.getElementById('seed-form').addEventListener('submit', async (event) => {
@@ -44,10 +92,9 @@
             file = { url: URL.createObjectURL(await response.blob()), name: name };
             statusText.textContent = 'Ready: ' + name;
             downloadButton.hidden = false;
-            finalLink.href = location.origin + '/madmagespuzzledoor/#' + response.headers.get('X-Final-Door');
+            finalLink.href = location.origin + '/puzzledoor/#' + response.headers.get('X-Final-Door');
             finalLink.textContent = finalLink.href;
             finalDoor.hidden = false;
-
         } catch (error) {
             statusText.textContent = 'Could not reach the server';
         }
@@ -58,6 +105,16 @@
         link.href = file.url;
         link.download = file.name;
         link.click();
+    });
+
+    copyButton.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(finalLink.href);
+            copyButton.textContent = 'Copied';
+        } catch (error) {
+            copyButton.textContent = 'Select the link to copy it';
+        }
+        setTimeout(() => copyButton.textContent = 'Copy link', 2000);
     });
 </script>
 </body>
