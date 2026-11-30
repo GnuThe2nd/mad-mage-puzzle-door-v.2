@@ -23,7 +23,10 @@ import java.util.Map;
 
 public final class WebServer {
 
+    private static final String DOMAIN = "http://localhost:";
     private static final int PORT = 8080;
+    private static final String SUBDOMAIN_DM = "/dm";
+    private static final String SUBDOMAIN_PUZZLEDOOR = "/madmagespuzzledoor/#";
 
     public static void main(String[] args) throws IOException {
         FileCompactor fileCompactor = new FileCompactor(new ImageGenerator(Path.of("assets")));
@@ -32,7 +35,7 @@ public final class WebServer {
         server.createContext("/", SimpleFileServer.createFileHandler(Path.of("web").toAbsolutePath()));
         server.createContext("/api/file", exchange -> handleFile(exchange, fileCompactor));
         server.start();
-        System.out.println("http://localhost:" + PORT + "/dm");
+        System.out.println(DOMAIN + PORT + SUBDOMAIN_DM);
     }
 
     // /api/file?seed=...&format=pdf or zip
@@ -44,10 +47,11 @@ public final class WebServer {
             RuneDialSet dialSet = RDSGenerator.generate(params.get("seed"));
             PasscodeSet passcodeSet = PasscodeGenerator.generate(dialSet);
             String finalDoor = FinalDoorLink.fragment(dialSet);
+            String origin = params.getOrDefault("origin", DOMAIN + PORT);
             System.out.println("Making " + format + " for seed " + dialSet.seed());
 
             ByteArrayOutputStream file = new ByteArrayOutputStream();
-            fileCompactor.write(format, dialSet, passcodeSet, file);
+            fileCompactor.write(format, dialSet, passcodeSet, origin + SUBDOMAIN_PUZZLEDOOR + finalDoor, file);
 
             String fileName = "handouts " + dialSet.seed() + "." + formatName.toLowerCase(Locale.ROOT);
             exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fileName + "\"");

@@ -34,7 +34,7 @@
         const seed = document.getElementById('seed').value;
         const format = document.getElementById('format').value;
         try {
-            const response = await fetch('/api/file?seed=' + encodeURIComponent(seed) + '&format=' + format);
+            const response = await fetch('/api/file?seed=' + encodeURIComponent(seed) + '&format=' + format + '&origin=' + encodeURIComponent(location.origin));
             if (!response.ok) {
                 statusText.textContent = await response.text();
                 return;

@@ -14,6 +14,9 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -40,19 +43,19 @@ public final class FileCompactor {
         this.imageGenerator = imageGenerator;
     }
 
-    public void write(Format format, RuneDialSet dialSet, PasscodeSet passcodeSet, Path file) throws IOException {
+    public void write(Format format, RuneDialSet dialSet, PasscodeSet passcodeSet, String finalDoorLink, Path file) throws IOException {
         if (file.getParent() != null) { //if the filepath folders are missing, create them
             Files.createDirectories(file.getParent());
         }
         try (OutputStream out = Files.newOutputStream(file)) {
-            write(format, dialSet, passcodeSet, out);
+            write(format, dialSet, passcodeSet, finalDoorLink, out);
         }
     }
 
-    public void write(Format format, RuneDialSet dialSet, PasscodeSet passcodeSet, OutputStream out) throws IOException {
+    public void write(Format format, RuneDialSet dialSet, PasscodeSet passcodeSet, String finalDoorLink, OutputStream out) throws IOException {
         switch (format) {
-            case PDF -> writePdf(dialSet, passcodeSet, out);
-            case ZIP -> writeZip(dialSet, passcodeSet, out);
+            case PDF -> writePdf(dialSet, passcodeSet, finalDoorLink, out);
+            case ZIP -> writeZip(dialSet, passcodeSet, finalDoorLink, out);
         }
     }
 
@@ -60,11 +63,11 @@ public final class FileCompactor {
     // ZIP
     // ---------------------------------------------------------------
 
-    private void writeZip(RuneDialSet dialSet, PasscodeSet passcodeSet, OutputStream out) throws IOException {
+    private void writeZip(RuneDialSet dialSet, PasscodeSet passcodeSet, String finalDoorLink, OutputStream out) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(out); //add here to include in the zip
 
         ByteArrayOutputStream answerKey = new ByteArrayOutputStream(); // holds the answer key PDF in memory
-        writeAnswerKeyPdf(dialSet, passcodeSet, answerKey); //pdf now exists in memory as bytes
+        writeAnswerKeyPdf(dialSet, passcodeSet, finalDoorLink, answerKey); //pdf now exists in memory as bytes
         zip.putNextEntry(new ZipEntry("Answer key.pdf")); // new file in the ZIP
         zip.write(answerKey.toByteArray()); //add bytes to pdf
         zip.closeEntry(); //save pdf in zip
@@ -83,24 +86,24 @@ public final class FileCompactor {
     // PDF
     // ---------------------------------------------------------------
 
-    private void writePdf(RuneDialSet dialSet, PasscodeSet passcodeSet, OutputStream out) throws IOException {
+    private void writePdf(RuneDialSet dialSet, PasscodeSet passcodeSet, String finalDoorLink, OutputStream out) throws IOException {
         try (PDDocument document = new PDDocument()) {
-            addAnswerKey(document, dialSet, passcodeSet);
+            addAnswerKey(document, dialSet, passcodeSet, finalDoorLink);
             addHandoutPages(document, dialSet);
             document.save(out);
         }
     }
 
-    private void writeAnswerKeyPdf(RuneDialSet dialSet, PasscodeSet passcodeSet, OutputStream out)
+    private void writeAnswerKeyPdf(RuneDialSet dialSet, PasscodeSet passcodeSet, String finalDoorLink, OutputStream out)
             throws IOException {
         try (PDDocument document = new PDDocument()) {
-            addAnswerKey(document, dialSet, passcodeSet);
+            addAnswerKey(document, dialSet, passcodeSet, finalDoorLink);
             document.save(out);
         }
     }
 
-    private void addAnswerKey(PDDocument document, RuneDialSet dialSet, PasscodeSet passcodeSet)
-            throws IOException {
+    private void addAnswerKey(PDDocument document, RuneDialSet dialSet, PasscodeSet passcodeSet,
+                              String finalDoorLink) throws IOException {
         BufferedImage[] runeImages = imageGenerator.getRuneImages();
         PDImageXObject[] runePictures = new PDImageXObject[runeImages.length];
         for (int i = 0; i < runeImages.length; i++) {
@@ -111,8 +114,10 @@ public final class FileCompactor {
         int start = dialSet.startingIndex();
 
         try (AnswerKeyPages pages = new AnswerKeyPages(document, runePictures)) {
-            pages.title("Mad Mage's Puzzledoor v.2 - DM solutions");
+            pages.title("Puzzle door - DM answer key");
             pages.text("Seed: " + dialSet.seed());
+            pages.text("Final door link:");
+            pages.link(finalDoorLink);
             pages.row(MARGIN, "Rune path start, slot " + start, new int[]{dials[0].runes[start]});
 
             for (int i = 0; i < dials.length; i++) {
@@ -164,12 +169,15 @@ public final class FileCompactor {
         private static final float RUNE_SLOT = 100;
         private static final float ROW_HEIGHT = 36;
         private static final float LEVEL_HEADING_HEIGHT = 34;
+        private static final int LINK_CHARS = 100; // characters per line, Courier 8 fits about 107
 
         private final PDDocument document;
         private final PDImageXObject[] runePictures;
         private final PDFont regular;
         private final PDFont bold;
+        private final PDFont mono;
 
+        private PDPage page;
         private PDPageContentStream content;
         private float y; // PDF y counts up from the bottom of the page
 
@@ -178,6 +186,7 @@ public final class FileCompactor {
             this.runePictures = runePictures;
             this.regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
             this.bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+            this.mono = new PDType1Font(Standard14Fonts.FontName.COURIER);
             newPage();
         }
 
@@ -191,6 +200,27 @@ public final class FileCompactor {
             makeRoom(16);
             y -= 16;
             write(regular, 11, MARGIN, y, text);
+        }
+
+        // the link split into lines, with one clickable area over all of them
+        void link(String url) throws IOException {
+            int lines = (url.length() + LINK_CHARS - 1) / LINK_CHARS; // rounded up
+            makeRoom(lines * 11 + 3);
+            float top = y;
+            for (int i = 0; i < url.length(); i += LINK_CHARS) {
+                y -= 11;
+                write(mono, 8, MARGIN, y, url.substring(i, Math.min(url.length(), i + LINK_CHARS)));
+            }
+
+            PDAnnotationLink clickable = new PDAnnotationLink();
+            clickable.setRectangle(new PDRectangle(MARGIN, y - 3, LINK_CHARS * 4.8f, top - y + 3));
+            PDBorderStyleDictionary noBorder = new PDBorderStyleDictionary();
+            noBorder.setWidth(0);
+            clickable.setBorderStyle(noBorder);
+            PDActionURI action = new PDActionURI();
+            action.setURI(url);
+            clickable.setAction(action);
+            page.getAnnotations().add(clickable);
         }
 
         // keeps a level's heading and all its rows on the same page
@@ -244,7 +274,7 @@ public final class FileCompactor {
             if (content != null) {
                 content.close();
             }
-            PDPage page = new PDPage(PDRectangle.A4);
+            page = new PDPage(PDRectangle.A4);
             document.addPage(page);
             content = new PDPageContentStream(document, page);
             y = PDRectangle.A4.getHeight() - MARGIN;
