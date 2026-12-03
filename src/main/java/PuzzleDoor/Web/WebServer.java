@@ -34,9 +34,20 @@ public final class WebServer {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/", SimpleFileServer.createFileHandler(Path.of("web").toAbsolutePath()));
         server.createContext("/api/file", exchange -> handleFile(exchange, fileCompactor));
+        server.createContext("/api/healthz", WebServer::handleHealth);
         server.createContext("/assets/runes", SimpleFileServer.createFileHandler(Path.of("assets/runes").toAbsolutePath()));
         server.start();
         System.out.println(DOMAIN + PORT + SUBDOMAIN_DM);
+    }
+
+    // /health -> 200 "OK"
+    private static void handleHealth(HttpExchange exchange) throws IOException {
+        if ("HEAD".equals(exchange.getRequestMethod())) {
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+            return;
+        }
+        send(exchange, 200, "text/plain; charset=utf-8", "OK".getBytes(StandardCharsets.UTF_8));
     }
 
     // /api/file?seed=...&format=pdf or zip
