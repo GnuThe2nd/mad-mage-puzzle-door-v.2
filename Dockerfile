@@ -14,7 +14,7 @@ RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 # your code and its libraries (like PDFBox) as jars in /dist/lib
 RUN ./gradlew installDist --no-daemon && mv build/install/* /dist
 # a Java runtime with only the modules the jars use, plus jdk.random (RNG's algorithm, which jdeps can't see)
-RUN jlink --add-modules "$(jdeps --ignore-missing-deps -q --multi-release 21 --print-module-deps --class-path '/dist/lib/*' /dist/lib/*.jar),jdk.random" \
+RUN jlink --add-modules "$(jdeps --ignore-missing-deps -q --multi-release 21 --print-module-deps --class-path '/dist/lib/*' /dist/lib/*.jar),jdk.random,jdk.unsupported" \
           --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /javaruntime
 
 # ---------- Stage 2: the image that actually runs ----------
