@@ -1,0 +1,32 @@
+name: mad-mage-puzzle-door
+
+services:
+  web:
+    build: .
+    container_name: mad-mage-puzzle-door_web
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+    networks:
+      - web-net
+
+    # We don't need any capabilities, safe to drop all
+    cap_drop:
+      - ALL
+
+    # Service only writes to tmpfs at /tmp
+    read_only: true
+
+    # Limit privilege escalation
+    security_opt:
+      - no-new-privileges:true
+
+    # Readable temporary storage
+    tmpfs:
+      - /tmp:mode=1777,size=64M
+
+networks:
+  web-net:
+    driver: bridge
+    attachable: false
